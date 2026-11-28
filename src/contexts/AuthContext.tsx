@@ -497,13 +497,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       if (now - lastChecked < 5000) return;
       lastChecked = now;
       pending = true;
+      const generation = loadGenerationRef.current;
       try {
         const { data, error } = await withTimeout(
           permissionsService.getByUserId(user.id),
           7000,
           'Tempo limite ao sincronizar permissões'
         );
-        if (active && !error && data) setPermissions(data);
+        if (active && generation === loadGenerationRef.current && !error && data) setPermissions(data);
         if (error) console.error('[NEXUS AUTH] permission-sync:error', summarizeAuthError(error));
       } catch (error) {
         console.error('[NEXUS AUTH] permission-sync:error', summarizeAuthError(error));

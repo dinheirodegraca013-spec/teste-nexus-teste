@@ -2424,3 +2424,12 @@ Há uma automação recorrente do ChatGPT configurada para retomar o diagnóstic
 - **Aprovados** — teste direcionado (49/49), `npm test` (53/53 arquivos), `npm run lint`, `npm run build` e `git diff --check`.
 - **Não verificados** — navegador, Supabase DEV e CI remoto. A regressão usa provedor simulado e senha sintética. Nenhum bloqueio nas verificações locais.
 - **Próxima ação** — simular atraso no navegador com conta sintética e verificar a mensagem, a reativação do formulário e o comportamento após uma confirmação tardia.
+
+## Ciclo autônomo — 2026-11-28 — descartar permissões pendentes após logout
+
+- **Tarefa única** — proteger o estado local contra respostas obsoletas da sincronização de permissões. Branch `fix/persist-rbac-permissions`, HEAD inicial `2f217f9`, árvore limpa. Skills bug-hunter e qa-automation. Os cinco documentos operacionais de raiz indicados no OBRAMAXAUTO estavam ausentes.
+- **Falhou antes da correção** — `node tests/auth-profile-loading.test.mjs` (49 aprovados, 1 falhou). Uma consulta de permissões iniciada antes do logout repôs permissões após a limpeza local, com o provedor ainda pendente.
+- **Correção** — `src/contexts/AuthContext.tsx` só aplica a resposta se a geração de carregamento continuar válida. A regressão em `tests/auth-profile-loading.test.mjs` usa mocks e dados sintéticos.
+- **Aprovados** — teste direcionado (50/50), `npm test` (53/53 arquivos), `npm run lint`, `npm run build` e `git diff --check`.
+- **Não verificados** — navegador, Supabase DEV e CI remoto. Nenhum bloqueio nas verificações locais.
+- **Próxima ação** — no navegador com conta sintética em DEV, atrasar a consulta de permissões, sair e conferir que a resposta tardia não restaura permissões locais.

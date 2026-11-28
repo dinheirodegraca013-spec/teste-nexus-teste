@@ -976,3 +976,34 @@ test('password update returns a timeout when the provider stays pending', async 
     delete globalThis.__authContext;
   }
 });
+
+test('permission synchronization discards a response after local sign-out', async () => {
+  const user = { id: 'user-a' };
+  let releasePermissions;
+  let releaseSignOut;
+  globalThis.__authProfileTest = {
+    initialStates: [user, null, { id: user.id, role: 'viewer' }],
+    permissions: () => new Promise(resolve => { releasePermissions = resolve; }),
+    signOut: () => new Promise(resolve => { releaseSignOut = resolve; }),
+  };
+  globalThis.window = { addEventListener() {}, removeEventListener() {} };
+  globalThis.document = { visibilityState: 'visible', addEventListener() {}, removeEventListener() {} };
+  callbacks.length = states.length = effects.length = 0;
+  AuthProvider({ children: null });
+  const cleanup = effects[1]();
+  const signOut = globalThis.__authContext.signOut();
+  try {
+    assert.deepEqual(states[5], []);
+    releasePermissions({ data: [{ user_id: user.id, module: 'crm', can_view: true }], error: null });
+    await new Promise(setImmediate);
+    assert.deepEqual(states[5], []);
+  } finally {
+    releaseSignOut({ error: null });
+    await signOut;
+    cleanup();
+    delete globalThis.window;
+    delete globalThis.document;
+    delete globalThis.__authProfileTest;
+    delete globalThis.__authContext;
+  }
+});
