@@ -958,3 +958,21 @@ test('password recovery releases the form when the provider stays pending', asyn
     delete globalThis.__authContext;
   }
 });
+
+test('password update returns a timeout when the provider stays pending', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  globalThis.__authProfileTest = { updateUser: () => new Promise(() => {}) };
+  callbacks.length = states.length = effects.length = 0;
+  AuthProvider({ children: null });
+  try {
+    let result;
+    const update = globalThis.__authContext.updatePassword('synthetic-password');
+    void update.then((value) => { result = value; });
+    t.mock.timers.tick(8000);
+    await new Promise(setImmediate);
+    assert.equal(result?.error?.name, 'TimeoutError');
+  } finally {
+    delete globalThis.__authProfileTest;
+    delete globalThis.__authContext;
+  }
+});

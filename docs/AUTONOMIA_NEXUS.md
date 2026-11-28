@@ -2415,3 +2415,12 @@ Há uma automação recorrente do ChatGPT configurada para retomar o diagnóstic
 - **Aprovados** — teste direcionado (48/48), `npm test` (53/53 arquivos), `npm run lint`, `npm run build` e `git diff --check`.
 - **Não verificados** — navegador, Supabase DEV e CI remoto. A regressão usou mocks e endereço sintético. Nenhum bloqueio local.
 - **Próxima ação** — simular atraso na resposta de recuperação no navegador e confirmar a mensagem e a reativação do botão após o prazo.
+
+## Ciclo autônomo — 2026-11-28 — prazo na atualização de senha
+
+- **Tarefa única** — limitar a espera na troca e na redefinição de senha. Branch `fix/persist-rbac-permissions`, HEAD inicial `a03e05c`, árvore limpa. Skill continuous-improvement. Os cinco documentos operacionais de raiz indicados no OBRAMAXAUTO estavam ausentes.
+- **Falhou antes da correção** — `node tests/auth-profile-loading.test.mjs` (48 aprovados, 1 falhou). Com relógio simulado, a atualização continuava pendente após oito segundos.
+- **Correção** — `src/contexts/AuthContext.tsx` reutiliza o prazo de oito segundos no método compartilhado pelos dois formulários. A mensagem informa que o provedor ainda pode concluir a alteração.
+- **Aprovados** — teste direcionado (49/49), `npm test` (53/53 arquivos), `npm run lint`, `npm run build` e `git diff --check`.
+- **Não verificados** — navegador, Supabase DEV e CI remoto. A regressão usa provedor simulado e senha sintética. Nenhum bloqueio nas verificações locais.
+- **Próxima ação** — simular atraso no navegador com conta sintética e verificar a mensagem, a reativação do formulário e o comportamento após uma confirmação tardia.

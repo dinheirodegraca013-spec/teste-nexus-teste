@@ -762,7 +762,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       return { error: new Error('A senha deve possuir pelo menos 8 caracteres.') };
     }
     try {
-      const { data, error: providerError } = await supabase.auth.updateUser({ password });
+      const { data, error: providerError } = await withTimeout(
+        supabase.auth.updateUser({ password }),
+        8000,
+        'Tempo limite ao atualizar a senha. A alteração ainda pode ser concluída.',
+      );
       const error = providerError || (data?.user?.id
         ? null
         : new Error('O servidor não confirmou a atualização da senha. Tente novamente.'));
