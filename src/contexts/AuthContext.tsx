@@ -527,6 +527,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   }, [user?.id, profile?.id, profile?.is_blocked]);
 
   const refreshUserData = async () => {
+    if (pendingSignOutsRef.current > 0) return;
     let generation = loadGenerationRef.current;
     const isCurrent = () => generation === loadGenerationRef.current;
     setIsLoading(true);

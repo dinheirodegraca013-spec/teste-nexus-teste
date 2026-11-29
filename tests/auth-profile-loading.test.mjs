@@ -1067,3 +1067,28 @@ test('token refresh cannot restore local access while logout is pending', async 
     delete globalThis.__authContext;
   }
 });
+
+test('manual refresh does not recover a session while logout is pending', async () => {
+  let releaseSignOut;
+  let sessionReads = 0;
+  globalThis.__authProfileTest = {
+    session: async () => {
+      sessionReads++;
+      return { data: { session: { user: { id: 'synthetic-user' } } }, error: null };
+    },
+    signOut: () => new Promise(resolve => { releaseSignOut = resolve; }),
+  };
+  callbacks.length = states.length = effects.length = 0;
+  AuthProvider({ children: null });
+  const signOut = globalThis.__authContext.signOut();
+  try {
+    await globalThis.__authContext.refreshUserData();
+    assert.equal(sessionReads, 0);
+    assert.deepEqual(states.slice(0, 4), [null, null, null, null]);
+  } finally {
+    releaseSignOut({ error: null });
+    await signOut;
+    delete globalThis.__authProfileTest;
+    delete globalThis.__authContext;
+  }
+});
