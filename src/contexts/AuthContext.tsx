@@ -421,10 +421,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         if (isMounted) setIsLoading(false);
         return;
       }
+      const generation = loadGenerationRef.current;
+      const isSnapshotCurrent = () => isMounted && authEventVersion === 0 && generation === loadGenerationRef.current;
       try {
         const { data, error } = await withTimeout(supabase.auth.getSession(), 7000, 'Tempo limite excedido ao recuperar sessão do Supabase');
-        // A newer auth event is authoritative over this initial snapshot.
-        if (!isMounted || authEventVersion !== 0) return;
+        if (!isSnapshotCurrent()) return;
         if (error) throw error;
         if (isMounted) {
           const currentSession = data?.session || null;
@@ -436,7 +437,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           }
         }
       } catch (err: any) {
-        if (isMounted && authEventVersion === 0) setInitializationError(err?.message || 'Falha ao inicializar a autenticação.');
+        if (isSnapshotCurrent()) setInitializationError(err?.message || 'Falha ao inicializar a autenticação.');
       } finally {
         clearTimeout(watchdog);
         if (isMounted && authEventVersion === 0) setIsLoading(false);

@@ -2433,3 +2433,12 @@ Há uma automação recorrente do ChatGPT configurada para retomar o diagnóstic
 - **Aprovados** — teste direcionado (50/50), `npm test` (53/53 arquivos), `npm run lint`, `npm run build` e `git diff --check`.
 - **Não verificados** — navegador, Supabase DEV e CI remoto. Nenhum bloqueio nas verificações locais.
 - **Próxima ação** — no navegador com conta sintética em DEV, atrasar a consulta de permissões, sair e conferir que a resposta tardia não restaura permissões locais.
+
+## Ciclo autônomo — 2026-11-29 — leitura inicial de sessão após logout
+
+- **Tarefa única** — impedir que a resposta pendente de `getSession` restaure a sessão local depois do início do logout. Branch `fix/persist-rbac-permissions`, HEAD inicial `fecf1ad`, árvore limpa. Skills bug-hunter e qa-automation. Os cinco documentos operacionais de raiz indicados no OBRAMAXAUTO estavam ausentes.
+- **Falhou antes da correção** — `node tests/auth-profile-loading.test.mjs` (50 aprovados, 1 falhou). A resposta tardia iniciou uma consulta de perfil enquanto o logout aguardava o provedor.
+- **Correção** — `src/contexts/AuthContext.tsx` descarta a resposta da leitura inicial quando a geração de carregamento foi invalidada. A regressão em `tests/auth-profile-loading.test.mjs` usa mocks e dados sintéticos.
+- **Aprovados** — teste direcionado (51/51), `npm test` (53/53 arquivos), `npm run lint`, `npm run build` e `git diff --check`.
+- **Não verificados** — navegador, Supabase DEV e CI remoto. Nenhum bloqueio local.
+- **Próxima ação** — validar no navegador, com conta sintética em DEV, que sair durante uma leitura inicial pendente mantém o usuário fora quando a resposta chega.

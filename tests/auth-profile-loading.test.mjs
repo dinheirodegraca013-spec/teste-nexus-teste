@@ -1007,3 +1007,33 @@ test('permission synchronization discards a response after local sign-out', asyn
     delete globalThis.__authContext;
   }
 });
+
+test('initial session snapshot cannot restore local access after logout starts', async () => {
+  let releaseSession, releaseSignOut;
+  const lookups = [];
+  globalThis.__authProfileTest = {
+    session: () => new Promise(resolve => { releaseSession = resolve; }),
+    signOut: () => new Promise(resolve => { releaseSignOut = resolve; }),
+    lookup: async id => {
+      lookups.push(id);
+      return { data: { id, role: 'viewer', organization_id: 'synthetic-tenant' }, error: null };
+    },
+  };
+  callbacks.length = states.length = effects.length = 0;
+  AuthProvider({ children: null });
+  const cleanup = effects[0]();
+  const signOut = globalThis.__authContext.signOut();
+  try {
+    releaseSession({ data: { session: { user: { id: 'synthetic-user' } } }, error: null });
+    await new Promise(resolve => setImmediate(resolve));
+    assert.deepEqual(lookups, []);
+    assert.deepEqual(states.slice(0, 4), [null, null, null, null]);
+    assert.equal(states[6], false);
+  } finally {
+    releaseSignOut({ error: null });
+    await signOut;
+    cleanup();
+    delete globalThis.__authProfileTest;
+    delete globalThis.__authContext;
+  }
+});
