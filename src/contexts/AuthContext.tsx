@@ -167,6 +167,7 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const isSigningInRef = useRef<boolean>(false);
+  const pendingSignOutsRef = useRef(0);
   const [user, setUser] = useState<User | null>(null);
   const [session, setSession] = useState<Session | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
@@ -448,6 +449,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const { data: { subscription } } = supabase.auth.onAuthStateChange(async (event, newSession) => {
       // The initial snapshot is handled by initAuth, including recovery errors.
       if (!isMounted || event === 'INITIAL_SESSION') return;
+      if (newSession && pendingSignOutsRef.current > 0) return;
       const eventVersion = ++authEventVersion;
       clearTimeout(watchdog);
       if (isSigningInRef.current) {
@@ -718,6 +720,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const signOut = async () => {
+    pendingSignOutsRef.current++;
     isSigningInRef.current = false;
     invalidateUserData();
     setUser(null);
@@ -734,6 +737,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       logAuthError('signOut', err);
       return { error: err };
     } finally {
+      pendingSignOutsRef.current--;
       setUser(null);
       setSession(null);
       setProfile(null);

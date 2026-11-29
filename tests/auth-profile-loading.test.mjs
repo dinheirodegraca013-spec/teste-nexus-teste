@@ -1037,3 +1037,33 @@ test('initial session snapshot cannot restore local access after logout starts',
     delete globalThis.__authContext;
   }
 });
+
+test('token refresh cannot restore local access while logout is pending', async () => {
+  let releaseSignOut;
+  const lookups = [];
+  const user = { id: 'synthetic-user' };
+  globalThis.__authProfileTest = {
+    session: async () => ({ data: { session: null }, error: null }),
+    signOut: () => new Promise(resolve => { releaseSignOut = resolve; }),
+    lookup: async id => {
+      lookups.push(id);
+      return { data: { id, role: 'viewer', organization_id: 'synthetic-tenant' }, error: null };
+    },
+  };
+  callbacks.length = states.length = effects.length = 0;
+  AuthProvider({ children: null });
+  const cleanup = effects[0]();
+  await new Promise(setImmediate);
+  const signOut = globalThis.__authContext.signOut();
+  try {
+    await globalThis.__authProfileTest.onChange('TOKEN_REFRESHED', { user });
+    assert.deepEqual(lookups, []);
+    assert.deepEqual(states.slice(0, 4), [null, null, null, null]);
+  } finally {
+    releaseSignOut({ error: null });
+    await signOut;
+    cleanup();
+    delete globalThis.__authProfileTest;
+    delete globalThis.__authContext;
+  }
+});

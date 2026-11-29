@@ -2442,3 +2442,12 @@ Há uma automação recorrente do ChatGPT configurada para retomar o diagnóstic
 - **Aprovados** — teste direcionado (51/51), `npm test` (53/53 arquivos), `npm run lint`, `npm run build` e `git diff --check`.
 - **Não verificados** — navegador, Supabase DEV e CI remoto. Nenhum bloqueio local.
 - **Próxima ação** — validar no navegador, com conta sintética em DEV, que sair durante uma leitura inicial pendente mantém o usuário fora quando a resposta chega.
+
+## Ciclo autônomo — 2026-11-29 — renovação de sessão durante logout
+
+- **Tarefa única** — impedir que eventos com sessão restaurem o acesso local enquanto o logout está pendente. Branch `fix/persist-rbac-permissions`, HEAD inicial `d22a7b8`, árvore limpa. Skills bug-hunter e qa-automation. Os cinco documentos operacionais de raiz indicados no OBRAMAXAUTO estavam ausentes.
+- **Falhou antes da correção** — `node tests/auth-profile-loading.test.mjs` (51 aprovados, 1 falhou). Com o logout pendente, o evento simulado `TOKEN_REFRESHED` iniciou uma consulta de perfil.
+- **Correção** — `src/contexts/AuthContext.tsx` ignora eventos que carregam sessão enquanto houver uma solicitação de logout pendente. A regressão usa provedor simulado e dados sintéticos.
+- **Aprovados** — teste direcionado (52/52), `npm test` (53/53 arquivos), `npm run lint`, `npm run build` e `git diff --check`.
+- **Não verificados** — navegador, Supabase DEV e CI remoto. Nenhum bloqueio nas verificações locais.
+- **Próxima ação** — com uma conta sintética em DEV, simular a renovação da sessão enquanto o logout aguarda resposta e confirmar que a interface continua no login.
