@@ -1092,3 +1092,31 @@ test('manual refresh does not recover a session while logout is pending', async 
     delete globalThis.__authContext;
   }
 });
+
+test('token refresh cannot restore local access while an invalid session is being cleared', async () => {
+  let releaseSignOut;
+  const user = { id: 'synthetic-user' };
+  const session = { user: { id: 'synthetic-other-user' } };
+  globalThis.__authProfileTest = {
+    session: async () => ({ data: { session: null }, error: null }),
+    signIn: async () => ({ data: { user, session }, error: null }),
+    signOut: () => new Promise(resolve => { releaseSignOut = resolve; }),
+  };
+  callbacks.length = states.length = effects.length = 0;
+  AuthProvider({ children: null });
+  const cleanup = effects[0]();
+  await new Promise(setImmediate);
+  const signIn = globalThis.__authContext.signIn('synthetic@example.test', 'synthetic-password');
+  try {
+    await new Promise(setImmediate);
+    assert.equal(typeof releaseSignOut, 'function');
+    await globalThis.__authProfileTest.onChange('TOKEN_REFRESHED', session);
+    assert.deepEqual(states.slice(0, 4), [null, null, null, null]);
+  } finally {
+    releaseSignOut?.({ error: null });
+    await signIn;
+    cleanup();
+    delete globalThis.__authProfileTest;
+    delete globalThis.__authContext;
+  }
+});

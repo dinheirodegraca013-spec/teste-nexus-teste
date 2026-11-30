@@ -378,6 +378,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const clearAuthenticatedState = async () => {
+    pendingSignOutsRef.current++;
     invalidateUserData();
     setUser(null);
     setSession(null);
@@ -390,6 +391,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       if (error) logAuthError('clearAuthenticatedState:signOut', error);
     } catch (err: any) {
       logAuthError('clearAuthenticatedState:signOut', err);
+    } finally {
+      pendingSignOutsRef.current--;
     }
   };
 

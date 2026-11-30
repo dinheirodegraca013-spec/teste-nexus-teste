@@ -2460,3 +2460,12 @@ Há uma automação recorrente do ChatGPT configurada para retomar o diagnóstic
 - **Aprovados** — teste direcionado (53/53), `npm test` (53/53 arquivos), `npm run lint`, `npm run build` e `git diff --check`.
 - **Não verificados** — navegador, Supabase DEV e CI remoto. Nenhum bloqueio local.
 - **Próxima ação** — validar em navegador com conta sintética em DEV que uma tentativa de atualizar os dados durante um logout lento mantém a sessão local encerrada.
+
+## Ciclo autônomo — 2026-11-30 — renovação durante descarte de sessão inválida
+
+- **Tarefa única** — preservar o estado local limpo enquanto o provedor encerra uma sessão rejeitada. Branch `fix/persist-rbac-permissions`, HEAD inicial `154de71`, árvore limpa. Skills bug-hunter e qa-automation. Os cinco documentos operacionais de raiz indicados no OBRAMAXAUTO estavam ausentes.
+- **Falhou antes da correção** — `node tests/auth-profile-loading.test.mjs` (53 aprovados, 1 falhou). Um evento simulado `TOKEN_REFRESHED` repôs usuário e sessão durante o descarte após um login com identificadores divergentes.
+- **Correção** — `src/contexts/AuthContext.tsx` inclui o descarte no contador de encerramentos pendentes e libera o contador em `finally`. A regressão usa dados sintéticos e provedor simulado.
+- **Aprovados** — teste direcionado (54/54), `npm test` (53/53 arquivos), `npm run lint`, `npm run build` e `git diff --check`.
+- **Não verificados** — navegador, Supabase DEV e CI remoto. Nenhum bloqueio local.
+- **Próxima ação** — reproduzir no navegador com provedor simulado e verificar que a renovação durante o descarte mantém a interface desautenticada.
