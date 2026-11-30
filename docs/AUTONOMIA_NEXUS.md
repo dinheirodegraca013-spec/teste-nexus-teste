@@ -2469,3 +2469,12 @@ Há uma automação recorrente do ChatGPT configurada para retomar o diagnóstic
 - **Aprovados** — teste direcionado (54/54), `npm test` (53/53 arquivos), `npm run lint`, `npm run build` e `git diff --check`.
 - **Não verificados** — navegador, Supabase DEV e CI remoto. Nenhum bloqueio local.
 - **Próxima ação** — reproduzir no navegador com provedor simulado e verificar que a renovação durante o descarte mantém a interface desautenticada.
+
+## Ciclo autônomo — 2026-11-30 — carregamento local durante logout
+
+- **Tarefa única** — encerrar o carregamento da autenticação assim que o logout limpa a sessão local. Branch `fix/persist-rbac-permissions`, HEAD inicial `ecf0161`, árvore limpa. Skills bug-hunter e qa-automation. Os cinco documentos operacionais de raiz indicados no OBRAMAXAUTO estavam ausentes.
+- **Falhou antes da correção** — `node tests/auth-profile-loading.test.mjs` (53 aprovados, 1 falhou). Com a leitura inicial da sessão e o logout do provedor pendentes, o carregamento continuava ativo após a limpeza da sessão local.
+- **Correção** — `src/contexts/AuthContext.tsx` zera o carregamento no início do logout. A regressão em `tests/auth-profile-loading.test.mjs` usa provedor simulado e dados sintéticos.
+- **Aprovados** — teste direcionado (54/54), `npm test` (53/53 arquivos), `npm run lint`, `npm run build` e `git diff --check`.
+- **Não verificados** — navegador, Supabase DEV e CI remoto. Nenhum bloqueio nas verificações locais.
+- **Próxima ação** — validar no navegador com provedor simulado se a tela de login aparece enquanto a leitura inicial e a resposta de logout continuam pendentes.

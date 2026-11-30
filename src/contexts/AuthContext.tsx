@@ -729,6 +729,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     invalidateUserData();
     setUser(null);
     setSession(null);
+    setIsLoading(false);
     setInitializationError(null);
     try {
       const { error } = await withTimeout(

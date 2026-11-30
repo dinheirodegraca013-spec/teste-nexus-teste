@@ -1024,12 +1024,14 @@ test('initial session snapshot cannot restore local access after logout starts',
   const cleanup = effects[0]();
   const signOut = globalThis.__authContext.signOut();
   try {
+    assert.equal(states[6], false, 'logout must end local loading immediately');
     releaseSession({ data: { session: { user: { id: 'synthetic-user' } } }, error: null });
     await new Promise(resolve => setImmediate(resolve));
     assert.deepEqual(lookups, []);
     assert.deepEqual(states.slice(0, 4), [null, null, null, null]);
     assert.equal(states[6], false);
   } finally {
+    releaseSession({ data: { session: null }, error: null });
     releaseSignOut({ error: null });
     await signOut;
     cleanup();
