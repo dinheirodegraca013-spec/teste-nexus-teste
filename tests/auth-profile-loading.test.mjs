@@ -1122,3 +1122,36 @@ test('token refresh cannot restore local access while an invalid session is bein
     delete globalThis.__authContext;
   }
 });
+
+test('password login waits for pending logout to finish before allowing a new attempt', async () => {
+  let releaseSignOut;
+  let signInCalls = 0;
+  const providerError = new Error('synthetic provider response');
+  globalThis.__authProfileTest = {
+    signOut: () => new Promise(resolve => { releaseSignOut = resolve; }),
+    signIn: async () => {
+      signInCalls++;
+      return { error: providerError };
+    },
+  };
+  callbacks.length = states.length = effects.length = 0;
+  AuthProvider({ children: null });
+  const { signIn, signOut } = globalThis.__authContext;
+  const logout = signOut();
+  try {
+    const result = await signIn('synthetic@example.test', 'synthetic-password');
+    assert.ok(result.error instanceof Error);
+    assert.equal(signInCalls, 0);
+    assert.equal(states[6], false);
+    releaseSignOut({ error: null });
+    await logout;
+    const retry = await signIn('synthetic@example.test', 'synthetic-password');
+    assert.equal(retry.error, providerError);
+    assert.equal(signInCalls, 1);
+  } finally {
+    releaseSignOut({ error: null });
+    await logout;
+    delete globalThis.__authProfileTest;
+    delete globalThis.__authContext;
+  }
+});

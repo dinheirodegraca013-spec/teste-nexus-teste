@@ -561,6 +561,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const signIn = async (email: string, password: string): Promise<{ error: AuthError | Error | null; defaultRoute?: string }> => {
+    if (pendingSignOutsRef.current > 0) {
+      return { error: new Error('Aguarde o encerramento da sessão e tente entrar novamente.') };
+    }
     isSigningInRef.current = true;
     setIsLoading(true);
     setInitializationError(null);
