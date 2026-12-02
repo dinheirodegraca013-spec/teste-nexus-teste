@@ -2487,3 +2487,12 @@ Há uma automação recorrente do ChatGPT configurada para retomar o diagnóstic
 - **Aprovados** — teste direcionado (55/55), `npm test` (53/53 arquivos), `npm run lint`, `npm run build` e `git diff --check`.
 - **Não verificados** — navegador, Supabase DEV e CI remoto. Nenhum bloqueio nas verificações locais.
 - **Próxima ação** — validar no navegador com provedor simulado que um logout lento produz a mensagem ao tentar entrar e que o formulário permite uma nova tentativa após a resposta.
+
+## Ciclo autônomo — 2026-12-02 — cadastro por convite durante logout
+
+- **Tarefa única** — impedir o início de um cadastro enquanto o encerramento da sessão está pendente. Branch `fix/persist-rbac-permissions`, HEAD inicial `e7b55db`, árvore limpa. Skills `bug-hunter` e `qa-automation`. Os cinco documentos operacionais de raiz indicados no OBRAMAXAUTO estavam ausentes.
+- **Falhou antes da correção** — `node tests/auth-profile-loading.test.mjs` (55 aprovados, 1 falhou). Com um convite sintético e logout pendente, o mock recebeu uma chamada de cadastro quando o teste esperava zero.
+- **Correção** — `src/contexts/AuthContext.tsx` usa o contador de encerramentos pendentes para devolver uma mensagem de nova tentativa antes de chamar o provedor. A regressão confirma que o cadastro pode chamar o provedor após o logout.
+- **Aprovados** — teste direcionado (56/56), `npm test` (53/53 arquivos), `npm run lint`, `npm run build` e `git diff --check`.
+- **Não verificados** — navegador, Supabase DEV e CI remoto. Nenhum bloqueio nas verificações locais.
+- **Próxima ação** — validar no navegador, com provedor simulado, que o formulário de convite exibe a mensagem durante um logout lento e aceita nova tentativa após a resposta.

@@ -1155,3 +1155,41 @@ test('password login waits for pending logout to finish before allowing a new at
     delete globalThis.__authContext;
   }
 });
+
+test('invitation signup waits for pending logout before contacting the provider', async () => {
+  let releaseSignOut;
+  let signUpCalls = 0;
+  const providerError = new Error('synthetic provider response');
+  globalThis.__authProfileTest = {
+    signOut: () => new Promise(resolve => { releaseSignOut = resolve; }),
+    signUp: async () => {
+      signUpCalls++;
+      return { error: providerError };
+    },
+  };
+  callbacks.length = states.length = effects.length = 0;
+  AuthProvider({ children: null });
+  const { signUp, signOut } = globalThis.__authContext;
+  const params = {
+    name: 'Synthetic User',
+    email: 'synthetic@example.test',
+    password: 'synthetic-password',
+    organizationId: '11111111-1111-4111-8111-111111111111',
+  };
+  const logout = signOut();
+  try {
+    const result = await signUp(params);
+    assert.equal(signUpCalls, 0);
+    assert.match(result.error?.message, /Aguarde o encerramento da sessão/);
+    releaseSignOut({ error: null });
+    await logout;
+    const retry = await signUp(params);
+    assert.equal(retry.error, providerError);
+    assert.equal(signUpCalls, 1);
+  } finally {
+    releaseSignOut({ error: null });
+    await logout;
+    delete globalThis.__authProfileTest;
+    delete globalThis.__authContext;
+  }
+});

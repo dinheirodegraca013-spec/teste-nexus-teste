@@ -619,6 +619,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     leaderId,
     coordinatorId,
   }: SignUpParams): Promise<SignUpResult> => {
+    if (pendingSignOutsRef.current > 0) {
+      return { error: new Error('Aguarde o encerramento da sessão e tente se cadastrar novamente.') };
+    }
+
     if (!isSupabaseConfigured) {
       const configError = new Error('O backend Supabase não está configurado neste ambiente (as variáveis VITE_SUPABASE_URL e VITE_SUPABASE_ANON_KEY não foram fornecidas no build da Vercel).');
       logAuthError('signUp:config', configError);
