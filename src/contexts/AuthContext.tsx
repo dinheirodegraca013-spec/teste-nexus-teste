@@ -776,6 +776,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const updatePassword = async (password: string) => {
+    if (pendingSignOutsRef.current > 0) {
+      return { error: new Error('Aguarde o encerramento da sessão e tente atualizar a senha novamente.') };
+    }
+
     if (!password || password.length < 8) {
       return { error: new Error('A senha deve possuir pelo menos 8 caracteres.') };
     }

@@ -2496,3 +2496,12 @@ Há uma automação recorrente do ChatGPT configurada para retomar o diagnóstic
 - **Aprovados** — teste direcionado (56/56), `npm test` (53/53 arquivos), `npm run lint`, `npm run build` e `git diff --check`.
 - **Não verificados** — navegador, Supabase DEV e CI remoto. Nenhum bloqueio nas verificações locais.
 - **Próxima ação** — validar no navegador, com provedor simulado, que o formulário de convite exibe a mensagem durante um logout lento e aceita nova tentativa após a resposta.
+
+## Ciclo autônomo — 2026-12-03 — troca de senha durante logout
+
+- **Tarefa única** — impedir que a troca de senha chegue ao provedor enquanto o encerramento da sessão está pendente. Branch `fix/persist-rbac-permissions`, HEAD inicial `9ddd833`, árvore limpa. Skills `bug-hunter` e `qa-automation`. Os cinco documentos operacionais de raiz indicados no OBRAMAXAUTO estavam ausentes.
+- **Falhou antes da correção** — `node tests/auth-profile-loading.test.mjs` (56 aprovados, 1 falhou). Com logout pendente, o provedor simulado recebeu uma chamada a `updateUser` quando o teste esperava zero.
+- **Correção** — `src/contexts/AuthContext.tsx` usa o contador existente de encerramentos pendentes e devolve uma mensagem de nova tentativa. O teste usa dados sintéticos e confirma que uma tentativa após o logout volta a chegar ao provedor simulado.
+- **Aprovados** — teste direcionado (57/57), `npm test` (53/53 arquivos), `npm run lint`, `npm run build` e `git diff --check`.
+- **Não verificados** — navegador, Supabase DEV e CI remoto. Nenhum bloqueio nas verificações locais.
+- **Próxima ação** — validar no navegador, com provedor simulado, a mensagem do formulário de redefinição durante um logout pendente.

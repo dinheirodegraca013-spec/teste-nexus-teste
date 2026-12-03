@@ -1193,3 +1193,33 @@ test('invitation signup waits for pending logout before contacting the provider'
     delete globalThis.__authContext;
   }
 });
+
+test('password update waits for pending logout before contacting the provider', async () => {
+  let releaseSignOut;
+  let updateCalls = 0;
+  globalThis.__authProfileTest = {
+    signOut: () => new Promise(resolve => { releaseSignOut = resolve; }),
+    updateUser: async () => {
+      updateCalls++;
+      return { data: { user: { id: 'synthetic-user' } }, error: null };
+    },
+  };
+  callbacks.length = states.length = effects.length = 0;
+  AuthProvider({ children: null });
+  const { updatePassword, signOut } = globalThis.__authContext;
+  const logout = signOut();
+  try {
+    const result = await updatePassword('synthetic-password');
+    assert.equal(updateCalls, 0);
+    assert.match(result.error?.message, /Aguarde o encerramento da sessão/);
+    releaseSignOut({ error: null });
+    await logout;
+    assert.equal((await updatePassword('synthetic-password')).error, null);
+    assert.equal(updateCalls, 1);
+  } finally {
+    releaseSignOut({ error: null });
+    await logout;
+    delete globalThis.__authProfileTest;
+    delete globalThis.__authContext;
+  }
+});
