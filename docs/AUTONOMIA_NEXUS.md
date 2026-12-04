@@ -2505,3 +2505,12 @@ Há uma automação recorrente do ChatGPT configurada para retomar o diagnóstic
 - **Aprovados** — teste direcionado (57/57), `npm test` (53/53 arquivos), `npm run lint`, `npm run build` e `git diff --check`.
 - **Não verificados** — navegador, Supabase DEV e CI remoto. Nenhum bloqueio nas verificações locais.
 - **Próxima ação** — validar no navegador, com provedor simulado, a mensagem do formulário de redefinição durante um logout pendente.
+
+## Ciclo autônomo — 2026-12-04 — temporizador de inicialização após logout
+
+- **Tarefa única** — impedir que a inicialização anterior volte a exibir um erro depois do logout. Branch `fix/persist-rbac-permissions`, HEAD inicial `153f010`, árvore limpa. Skills `bug-hunter` e `qa-automation`. Os cinco documentos operacionais de raiz indicados no OBRAMAXAUTO estavam ausentes.
+- **Falhou antes da correção** — `node tests/auth-profile-loading.test.mjs` (57 aprovados, 1 falhou). Com a consulta inicial de perfil pendente, o temporizador de dez segundos recolocou o erro de inicialização após o logout.
+- **Correção** — em `src/contexts/AuthContext.tsx`, o temporizador e a conclusão da inicialização só atualizam o estado enquanto o carregamento continua válido. A regressão usa provedor simulado, relógio simulado e dados sintéticos.
+- **Aprovados** — teste direcionado (58/58), `npm test` (53/53 arquivos), `npm run lint`, `npm run build` e `git diff --check`.
+- **Não verificados** — navegador, Supabase DEV e CI remoto. Nenhum bloqueio nas verificações locais.
+- **Próxima ação** — atrasar a consulta inicial de perfil no navegador com provedor simulado, sair antes do prazo e confirmar que o formulário de login permanece visível após dez segundos.

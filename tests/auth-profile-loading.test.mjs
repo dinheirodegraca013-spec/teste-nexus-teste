@@ -1223,3 +1223,29 @@ test('password update waits for pending logout before contacting the provider', 
     delete globalThis.__authContext;
   }
 });
+
+test('initialization watchdog does not restore an error after logout', async t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  let resolveProfile;
+  globalThis.__authProfileTest = {
+    session: async () => ({ data: { session: { user: { id: 'synthetic-user' } } }, error: null }),
+    lookup: () => new Promise(resolve => { resolveProfile = resolve; }),
+    signOut: async () => ({ error: null }),
+  };
+  callbacks.length = states.length = effects.length = 0;
+  AuthProvider({ children: null });
+  const cleanup = effects[0]();
+  try {
+    await new Promise(setImmediate);
+    assert.equal(typeof resolveProfile, 'function');
+    await globalThis.__authContext.signOut();
+    t.mock.timers.tick(10000);
+    assert.equal(states[8], null);
+  } finally {
+    cleanup();
+    resolveProfile?.({ data: null, error: null });
+    await new Promise(setImmediate);
+    delete globalThis.__authProfileTest;
+    delete globalThis.__authContext;
+  }
+});

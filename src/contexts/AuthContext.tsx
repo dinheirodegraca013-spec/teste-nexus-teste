@@ -411,10 +411,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   useEffect(() => {
     let isMounted = true;
     let authEventVersion = 0;
+    let generation = loadGenerationRef.current;
+    const isInitializationCurrent = () => isMounted && authEventVersion === 0 && generation === loadGenerationRef.current;
     const watchdogError = 'Tempo limite excedido ao sincronizar com o banco de dados. Verifique sua conexão e tente novamente.';
     const watchdog = setTimeout(() => {
-      if (isMounted) {
-        setIsLoading((currentLoading) => currentLoading ? false : false);
+      if (isInitializationCurrent()) {
+        setIsLoading(false);
         setInitializationError(watchdogError);
       }
     }, 10000);
@@ -425,26 +427,28 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         if (isMounted) setIsLoading(false);
         return;
       }
-      const generation = loadGenerationRef.current;
-      const isSnapshotCurrent = () => isMounted && authEventVersion === 0 && generation === loadGenerationRef.current;
       try {
         const { data, error } = await withTimeout(supabase.auth.getSession(), 7000, 'Tempo limite excedido ao recuperar sessão do Supabase');
-        if (!isSnapshotCurrent()) return;
+        if (!isInitializationCurrent()) return;
         if (error) throw error;
         if (isMounted) {
           const currentSession = data?.session || null;
           setSession(currentSession);
           setUser(currentSession?.user || null);
-          if (currentSession?.user) await loadUserDataSafe(currentSession.user);
-          if (isMounted && authEventVersion === 0) {
+          if (currentSession?.user) {
+            const loading = loadUserDataSafe(currentSession.user);
+            generation = loadGenerationRef.current;
+            await loading;
+          }
+          if (isInitializationCurrent()) {
             setInitializationError(current => current === watchdogError ? null : current);
           }
         }
       } catch (err: any) {
-        if (isSnapshotCurrent()) setInitializationError(err?.message || 'Falha ao inicializar a autenticação.');
+        if (isInitializationCurrent()) setInitializationError(err?.message || 'Falha ao inicializar a autenticação.');
       } finally {
         clearTimeout(watchdog);
-        if (isMounted && authEventVersion === 0) setIsLoading(false);
+        if (isInitializationCurrent()) setIsLoading(false);
       }
     }
 
