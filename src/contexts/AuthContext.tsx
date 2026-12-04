@@ -166,7 +166,7 @@ export function getDefaultRouteForUser(userProfile: Profile | null, perms: UserM
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const isSigningInRef = useRef<boolean>(false);
+  const signInAttemptRef = useRef<symbol | null>(null);
   const pendingSignOutsRef = useRef(0);
   const [user, setUser] = useState<User | null>(null);
   const [session, setSession] = useState<Session | null>(null);
@@ -459,7 +459,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       if (newSession && pendingSignOutsRef.current > 0) return;
       const eventVersion = ++authEventVersion;
       clearTimeout(watchdog);
-      if (isSigningInRef.current) {
+      if (signInAttemptRef.current) {
         if (newSession?.user) {
           setUser(newSession.user);
           setSession(newSession);
@@ -573,12 +573,16 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     if (pendingSignOutsRef.current > 0) {
       return { error: new Error('Aguarde o encerramento da sessão e tente entrar novamente.') };
     }
-    isSigningInRef.current = true;
+    const attempt = Symbol();
+    signInAttemptRef.current = attempt;
+    const isCurrent = () => signInAttemptRef.current === attempt;
+    const cancelled = () => ({ error: new Error('Login cancelado. Tente entrar novamente.') });
     setIsLoading(true);
     setInitializationError(null);
     setProfileError(null);
     try {
       const { data, error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
+      if (!isCurrent()) return cancelled();
       if (error) {
         logAuthError('signIn', error);
         return { error };
@@ -592,17 +596,21 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setUser(data.user);
       setSession(data.session);
       const { profile: loadedProfile, organization: loadedOrg, permissions: loadedPerms } = await loadUserDataSafe(data.user);
+      if (!isCurrent()) return cancelled();
       if (!loadedProfile || loadedProfile.is_blocked || !loadedOrg || loadedOrg.id !== loadedProfile.organization_id) {
         await clearAuthenticatedState();
         return { error: new Error('Acesso bloqueado: perfil ou organização inválidos. Solicite ao administrador a regularização da conta.') };
       }
       return { error: null, defaultRoute: getDefaultRouteForUser(loadedProfile, loadedPerms) };
     } catch (err: any) {
+      if (!isCurrent()) return cancelled();
       logAuthError('signIn:catch', err);
       return { error: err };
     } finally {
-      isSigningInRef.current = false;
-      setIsLoading(false);
+      if (isCurrent()) {
+        signInAttemptRef.current = null;
+        setIsLoading(false);
+      }
     }
   };
 
@@ -741,7 +749,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const signOut = async () => {
     pendingSignOutsRef.current++;
-    isSigningInRef.current = false;
+    signInAttemptRef.current = null;
     invalidateUserData();
     setUser(null);
     setSession(null);

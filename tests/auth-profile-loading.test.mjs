@@ -1284,3 +1284,30 @@ test('an auth event invalidated by logout cannot end loading for a new login', a
     delete globalThis.__authContext;
   }
 });
+
+test('a password login response arriving after logout is discarded', async () => {
+  let resolveLogin;
+  let profileLookups = 0;
+  const user = { id: 'synthetic-user' };
+  globalThis.__authProfileTest = {
+    signIn: () => new Promise(resolve => { resolveLogin = resolve; }),
+    lookup: async () => {
+      profileLookups++;
+      return { data: null, error: null };
+    },
+  };
+  callbacks.length = states.length = effects.length = 0;
+  AuthProvider({ children: null });
+  const { signIn, signOut } = globalThis.__authContext;
+  try {
+    const login = signIn('synthetic@example.test', 'synthetic-password');
+    await signOut();
+    resolveLogin({ data: { user, session: { user } }, error: null });
+    const result = await login;
+    assert.equal(profileLookups, 0);
+    assert.match(result.error?.message, /cancelado/);
+  } finally {
+    delete globalThis.__authProfileTest;
+    delete globalThis.__authContext;
+  }
+});

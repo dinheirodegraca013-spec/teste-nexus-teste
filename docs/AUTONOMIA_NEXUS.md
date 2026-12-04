@@ -2523,3 +2523,12 @@ Há uma automação recorrente do ChatGPT configurada para retomar o diagnóstic
 - **Aprovados** — teste direcionado (59/59), `npm test` (53/53 arquivos), `npm run lint`, `npm run build` e `git diff --check`.
 - **Não verificados** — navegador, Supabase DEV e CI remoto. Nenhum bloqueio nas verificações locais.
 - **Próxima ação** — validar no navegador, com provedor simulado, que o formulário mantém o indicador de carregamento até a resposta do novo login nessa sequência.
+
+## Ciclo autônomo — 2026-12-04 — resposta de login após logout
+
+- **Tarefa única** — descartar a resposta de um login por senha cancelado pelo logout. Branch `fix/persist-rbac-permissions`, HEAD inicial `8d38629`, árvore limpa. Skills `bug-hunter` e `qa-automation`. Os cinco documentos de raiz indicados no OBRAMAXAUTO estavam ausentes.
+- **Falhou antes da correção** — `node tests/auth-profile-loading.test.mjs` (59 aprovados, 1 falhou). O provedor simulado respondeu depois do logout e acionou uma consulta de perfil quando o esperado era zero.
+- **Correção** — `src/contexts/AuthContext.tsx` identifica cada tentativa de login e a invalida ao sair. A resposta tardia retorna cancelamento e a tentativa anterior deixa de controlar o carregamento. A regressão usa mocks e dados sintéticos.
+- **Aprovados** — teste direcionado (60/60), `npm test` (53/53 arquivos), `npm run lint`, `npm run build` e `git diff --check`.
+- **Não verificados** — navegador, eventos reais do Supabase Auth e CI remoto. A regressão verifica a resposta da chamada no contexto React. Nenhum bloqueio nas verificações locais.
+- **Próxima ação** — no navegador com provedor simulado, atrasar a resposta do login, concluir o logout e conferir se o formulário permanece visível após a resposta tardia.
