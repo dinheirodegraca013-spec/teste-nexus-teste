@@ -1249,3 +1249,38 @@ test('initialization watchdog does not restore an error after logout', async t =
     delete globalThis.__authContext;
   }
 });
+
+test('an auth event invalidated by logout cannot end loading for a new login', async () => {
+  let resolveProfile;
+  let resolveLogin;
+  globalThis.__authProfileTest = {
+    session: async () => ({ data: { session: null }, error: null }),
+    lookup: () => new Promise(resolve => { resolveProfile = resolve; }),
+    signIn: () => new Promise(resolve => { resolveLogin = resolve; }),
+  };
+  callbacks.length = states.length = effects.length = 0;
+  AuthProvider({ children: null });
+  const cleanup = effects[0]();
+  const { signOut, signIn } = globalThis.__authContext;
+  const oldEvent = globalThis.__authProfileTest.onChange('TOKEN_REFRESHED', {
+    user: { id: 'synthetic-user' },
+  });
+  await signOut();
+  const login = signIn('synthetic@example.test', 'synthetic-password');
+  try {
+    assert.equal(states[6], true);
+    resolveProfile({ data: null, error: null });
+    await oldEvent;
+    assert.equal(states[6], true);
+    resolveLogin({ error: new Error('Synthetic login failure') });
+    await login;
+    assert.equal(states[6], false);
+  } finally {
+    resolveProfile?.({ data: null, error: null });
+    resolveLogin?.({ error: new Error('Synthetic login failure') });
+    await Promise.all([oldEvent, login]);
+    cleanup();
+    delete globalThis.__authProfileTest;
+    delete globalThis.__authContext;
+  }
+});

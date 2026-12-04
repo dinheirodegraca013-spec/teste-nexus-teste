@@ -466,21 +466,26 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         }
         return;
       }
+      let eventGeneration = loadGenerationRef.current;
+      const isEventCurrent = () => isMounted && eventVersion === authEventVersion && eventGeneration === loadGenerationRef.current;
       try {
         setSession(newSession);
         setUser(newSession?.user || null);
         setInitializationError(null);
         if (newSession?.user) {
           setIsLoading(true);
-          await loadUserDataSafe(newSession.user);
+          const loading = loadUserDataSafe(newSession.user);
+          eventGeneration = loadGenerationRef.current;
+          await loading;
         } else {
           invalidateUserData();
+          eventGeneration = loadGenerationRef.current;
           setProfileError(null);
         }
       } catch (authChangeErr: any) {
-        if (isMounted && eventVersion === authEventVersion) setInitializationError(authChangeErr?.message || 'Erro ao sincronizar sessão.');
+        if (isEventCurrent()) setInitializationError(authChangeErr?.message || 'Erro ao sincronizar sessão.');
       } finally {
-        if (isMounted && eventVersion === authEventVersion) setIsLoading(false);
+        if (isEventCurrent()) setIsLoading(false);
       }
     });
 

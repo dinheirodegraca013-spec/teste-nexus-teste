@@ -2514,3 +2514,12 @@ Há uma automação recorrente do ChatGPT configurada para retomar o diagnóstic
 - **Aprovados** — teste direcionado (58/58), `npm test` (53/53 arquivos), `npm run lint`, `npm run build` e `git diff --check`.
 - **Não verificados** — navegador, Supabase DEV e CI remoto. Nenhum bloqueio nas verificações locais.
 - **Próxima ação** — atrasar a consulta inicial de perfil no navegador com provedor simulado, sair antes do prazo e confirmar que o formulário de login permanece visível após dez segundos.
+
+## Ciclo autônomo — 2026-12-04 — sincronização antiga durante novo login
+
+- **Tarefa única** — preservar o carregamento de um novo login quando uma sincronização de sessão anterior ao logout termina. Branch `fix/persist-rbac-permissions`, HEAD inicial `419d682`, árvore limpa. Skills `bug-hunter` e `qa-automation`. Os cinco documentos de raiz indicados no OBRAMAXAUTO estavam ausentes.
+- **Falhou antes da correção** — `node tests/auth-profile-loading.test.mjs` (58 aprovados, 1 falhou). Com provedor simulado e dados sintéticos, uma consulta de perfil iniciada por `TOKEN_REFRESHED` terminou após o logout e desligou o carregamento enquanto o novo login ainda aguardava resposta.
+- **Correção** — `src/contexts/AuthContext.tsx` verifica a geração do carregamento antes de aplicar o erro ou finalizar a sincronização. O teste de regressão confirma que o carregamento só termina com a resposta do novo login nesse cenário.
+- **Aprovados** — teste direcionado (59/59), `npm test` (53/53 arquivos), `npm run lint`, `npm run build` e `git diff --check`.
+- **Não verificados** — navegador, Supabase DEV e CI remoto. Nenhum bloqueio nas verificações locais.
+- **Próxima ação** — validar no navegador, com provedor simulado, que o formulário mantém o indicador de carregamento até a resposta do novo login nessa sequência.
