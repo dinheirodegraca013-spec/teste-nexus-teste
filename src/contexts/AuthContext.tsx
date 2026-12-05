@@ -582,7 +582,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setInitializationError(null);
     setProfileError(null);
     try {
-      const { data, error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
+      const { data, error } = await withTimeout(
+        supabase.auth.signInWithPassword({ email: email.trim(), password }),
+        8000,
+        'Tempo limite ao entrar. Verifique sua conexão e tente novamente.',
+      );
       if (!isCurrent()) return cancelled();
       if (error) {
         logAuthError('signIn', error);

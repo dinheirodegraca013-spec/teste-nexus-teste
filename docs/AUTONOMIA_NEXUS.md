@@ -2550,3 +2550,12 @@ Há uma automação recorrente do ChatGPT configurada para retomar o diagnóstic
 - **Aprovados** — teste direcionado (62/62), `npm test` (53/53 arquivos), `npm run lint`, `npm run build` e `git diff --check`.
 - **Não verificados** — navegador, eventos reais do Supabase Auth e CI remoto. Nenhum bloqueio nas verificações locais.
 - **Próxima ação** — simular no navegador uma resposta tardia de troca de senha após o logout e verificar que a interface não exibe confirmação de sucesso.
+
+## Ciclo autônomo — 2026-12-05 — prazo de resposta no login por senha
+
+- **Tarefa única** — liberar o formulário quando o provedor de autenticação deixa o login pendente. Branch `fix/persist-rbac-permissions`, HEAD inicial `32f777c`, árvore limpa. Skills `bug-hunter` e `qa-automation`. Os cinco documentos operacionais de raiz citados em OBRAMAXAUTO estavam ausentes.
+- **Falhou antes da correção** — `node tests/auth-profile-loading.test.mjs` (62 aprovados, 1 falhou). Com relógio e provedor simulados, a chamada seguia pendente após oito segundos.
+- **Correção** — `src/contexts/AuthContext.tsx` reutiliza o prazo de oito segundos dos outros fluxos de autenticação. O teste em `tests/auth-profile-loading.test.mjs` confirma o erro de tempo limite e o fim do carregamento usando dados sintéticos.
+- **Aprovados** — teste direcionado (63/63), `npm test` (53/53 arquivos), `npm run lint`, `npm run build` e `git diff --check`.
+- **Não verificados** — navegador, Supabase DEV e CI remoto. O prazo limita a espera local e a solicitação ao provedor pode continuar. Nenhum bloqueio local.
+- **Próxima ação** — simular no navegador o atraso do login, conferir a reativação do formulário e verificar o comportamento se o provedor emitir um evento de sessão após o prazo.

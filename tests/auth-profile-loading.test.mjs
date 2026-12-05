@@ -1363,3 +1363,25 @@ test('password update does not report success after local logout', async () => {
     delete globalThis.__authContext;
   }
 });
+
+test('password login releases loading when the provider stays pending', async t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  globalThis.__authProfileTest = { signIn: () => new Promise(() => {}) };
+  callbacks.length = states.length = effects.length = 0;
+  AuthProvider({ children: null });
+  try {
+    let result;
+    void globalThis.__authContext.signIn('test@example.invalid', 'synthetic-password')
+      .then(value => { result = value; });
+    assert.equal(states[6], true);
+
+    t.mock.timers.tick(8000);
+    await new Promise(setImmediate);
+
+    assert.equal(result?.error?.name, 'TimeoutError');
+    assert.equal(states[6], false);
+  } finally {
+    delete globalThis.__authProfileTest;
+    delete globalThis.__authContext;
+  }
+});
