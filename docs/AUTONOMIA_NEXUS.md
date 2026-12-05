@@ -2541,3 +2541,12 @@ Há uma automação recorrente do ChatGPT configurada para retomar o diagnóstic
 - **Aprovados** — teste direcionado (61/61), `npm test` (53/53 arquivos), `npm run lint`, `npm run build` e `git diff --check`.
 - **Não verificados** — navegador, eventos reais do Supabase Auth e CI remoto. Nenhum bloqueio nas verificações locais.
 - **Próxima ação** — simular no navegador uma resposta tardia de cadastro e um evento de autenticação do provedor após o logout, verificando se o formulário permanece visível.
+
+## Ciclo autônomo — 2026-12-05 — resposta de troca de senha após logout
+
+- **Tarefa única** — evitar confirmação local de troca de senha quando a resposta do provedor chega após o logout. Branch `fix/persist-rbac-permissions`, HEAD inicial `e66d05b`, árvore limpa. Skills `bug-hunter` e `qa-automation`. Os cinco documentos operacionais de raiz citados em OBRAMAXAUTO estavam ausentes.
+- **Falhou antes da correção** — `node tests/auth-profile-loading.test.mjs` (61 aprovados, 1 falhou). O provedor simulado confirmou a troca após o logout e o contexto devolveu sucesso.
+- **Correção** — `src/contexts/AuthContext.tsx` usa a versão de logout existente para descartar a resposta tardia e informar que o provedor ainda pode ter concluído a alteração. A regressão em `tests/auth-profile-loading.test.mjs` usa dados sintéticos.
+- **Aprovados** — teste direcionado (62/62), `npm test` (53/53 arquivos), `npm run lint`, `npm run build` e `git diff --check`.
+- **Não verificados** — navegador, eventos reais do Supabase Auth e CI remoto. Nenhum bloqueio nas verificações locais.
+- **Próxima ação** — simular no navegador uma resposta tardia de troca de senha após o logout e verificar que a interface não exibe confirmação de sucesso.

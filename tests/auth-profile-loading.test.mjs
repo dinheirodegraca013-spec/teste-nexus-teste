@@ -1343,3 +1343,23 @@ test('an invitation signup response arriving after logout is discarded', async (
     delete globalThis.__authContext;
   }
 });
+
+test('password update does not report success after local logout', async () => {
+  let resolveUpdate;
+  globalThis.__authProfileTest = {
+    updateUser: () => new Promise(resolve => { resolveUpdate = resolve; }),
+    signOut: async () => ({ error: null }),
+  };
+  callbacks.length = states.length = effects.length = 0;
+  AuthProvider({ children: null });
+  try {
+    const { updatePassword, signOut } = globalThis.__authContext;
+    const update = updatePassword('synthetic-password');
+    await signOut();
+    resolveUpdate({ data: { user: { id: 'synthetic-user' } }, error: null });
+    assert.match((await update).error?.message ?? '', /A alteração ainda pode ter sido concluída/);
+  } finally {
+    delete globalThis.__authProfileTest;
+    delete globalThis.__authContext;
+  }
+});

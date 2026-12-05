@@ -810,18 +810,26 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     if (!password || password.length < 8) {
       return { error: new Error('A senha deve possuir pelo menos 8 caracteres.') };
     }
+
+    const logoutVersion = logoutVersionRef.current;
+    const wasCancelled = () => logoutVersionRef.current !== logoutVersion;
+    const cancelled = () => ({
+      error: new Error('A sessão foi encerrada durante a atualização da senha. A alteração ainda pode ter sido concluída.'),
+    });
     try {
       const { data, error: providerError } = await withTimeout(
         supabase.auth.updateUser({ password }),
         8000,
         'Tempo limite ao atualizar a senha. A alteração ainda pode ser concluída.',
       );
+      if (wasCancelled()) return cancelled();
       const error = providerError || (data?.user?.id
         ? null
         : new Error('O servidor não confirmou a atualização da senha. Tente novamente.'));
       if (error) logAuthError('updatePassword', error);
       return { error };
     } catch (err: any) {
+      if (wasCancelled()) return cancelled();
       logAuthError('updatePassword:catch', err);
       return { error: err };
     }
