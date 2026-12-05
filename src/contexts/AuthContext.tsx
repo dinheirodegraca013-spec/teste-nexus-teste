@@ -166,6 +166,7 @@ export function getDefaultRouteForUser(userProfile: Profile | null, perms: UserM
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const logoutVersionRef = useRef(0);
   const signInAttemptRef = useRef<symbol | null>(null);
   const pendingSignOutsRef = useRef(0);
   const [user, setUser] = useState<User | null>(null);
@@ -660,6 +661,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       return { error: new Error('O convite contém uma coordenação inválida. Solicite um novo convite ao administrador.') };
     }
 
+    const logoutVersion = logoutVersionRef.current;
+    const wasCancelled = () => logoutVersionRef.current !== logoutVersion;
+    const cancelled = () => ({ error: new Error('Cadastro cancelado localmente. A conta ainda pode ter sido criada.') });
     try {
       const sanitizedOrgId = organizationId || null;
       const { data, error } = await supabase.auth.signUp({
@@ -678,6 +682,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         },
       });
 
+      if (wasCancelled()) return cancelled();
       if (error) {
         logAuthError('signUp:supabaseAuth', error);
         return { error };
@@ -710,6 +715,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
               8000,
               'Tempo limite ao provisionar usuário via RPC'
             );
+            if (wasCancelled()) return cancelled();
             if (rpcErr || !isValidUUID(rpcOrgId)) {
               console.error('[NEXUS PROVISION] Erro na RPC provision_new_user no signUp:', summarizeAuthError(rpcErr));
               await clearAuthenticatedState();
@@ -717,12 +723,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
             }
             console.log('[NEXUS PROVISION] RPC provision_new_user bem-sucedida no signUp:', { rpcOrgId });
           } catch (rpcEx) {
+            if (wasCancelled()) return cancelled();
             console.error('[NEXUS PROVISION] Exceção na RPC provision_new_user no signUp:', summarizeAuthError(rpcEx));
             await clearAuthenticatedState();
             return { error: new Error('Conta criada, mas houve uma falha ao configurar a organização. Tente entrar novamente ou contate o suporte.'), user: data.user };
           }
         }
         const loaded = await loadUserDataSafe(data.user);
+        if (wasCancelled()) return cancelled();
         if (!loaded.profile || !loaded.organization) {
           await clearAuthenticatedState();
           return { error: new Error('Conta criada, mas o perfil ou a organização não está disponível. Tente entrar novamente ou contate o suporte.'), user: data.user };
@@ -742,12 +750,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       }
       return { error: null, requiresConfirmation: false, user: data.user };
     } catch (err: any) {
+      if (wasCancelled()) return cancelled();
       logAuthError('signUp:exception', err);
       return { error: err };
     }
   };
 
   const signOut = async () => {
+    logoutVersionRef.current++;
     pendingSignOutsRef.current++;
     signInAttemptRef.current = null;
     invalidateUserData();

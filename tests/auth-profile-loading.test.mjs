@@ -1311,3 +1311,35 @@ test('a password login response arriving after logout is discarded', async () =>
     delete globalThis.__authContext;
   }
 });
+
+test('an invitation signup response arriving after logout is discarded', async () => {
+  let resolveSignup;
+  let profileLookups = 0;
+  const user = { id: 'synthetic-user' };
+  globalThis.__authProfileTest = {
+    signUp: () => new Promise(resolve => { resolveSignup = resolve; }),
+    lookup: async () => {
+      profileLookups++;
+      return { data: null, error: null };
+    },
+  };
+  callbacks.length = states.length = effects.length = 0;
+  AuthProvider({ children: null });
+  const { signUp, signOut } = globalThis.__authContext;
+  try {
+    const signup = signUp({
+      name: 'Synthetic User',
+      email: 'synthetic@example.test',
+      password: 'synthetic-password',
+      organizationId: '11111111-1111-4111-8111-111111111111',
+    });
+    await signOut();
+    resolveSignup({ data: { user, session: { user } }, error: null });
+    const result = await signup;
+    assert.equal(profileLookups, 0);
+    assert.match(result.error?.message, /cancelado/);
+  } finally {
+    delete globalThis.__authProfileTest;
+    delete globalThis.__authContext;
+  }
+});

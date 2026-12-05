@@ -2532,3 +2532,12 @@ Há uma automação recorrente do ChatGPT configurada para retomar o diagnóstic
 - **Aprovados** — teste direcionado (60/60), `npm test` (53/53 arquivos), `npm run lint`, `npm run build` e `git diff --check`.
 - **Não verificados** — navegador, eventos reais do Supabase Auth e CI remoto. A regressão verifica a resposta da chamada no contexto React. Nenhum bloqueio nas verificações locais.
 - **Próxima ação** — no navegador com provedor simulado, atrasar a resposta do login, concluir o logout e conferir se o formulário permanece visível após a resposta tardia.
+
+## Ciclo autônomo — 2026-12-05 — resposta de cadastro após logout
+
+- **Tarefa única** — descartar no contexto de autenticação o resultado de um cadastro iniciado antes do logout. Branch `fix/persist-rbac-permissions`, HEAD inicial `7751722`, árvore limpa. Skills `bug-hunter` e `qa-automation`. Os cinco documentos operacionais de raiz citados em OBRAMAXAUTO estavam ausentes.
+- **Falhou antes da correção** — `node tests/auth-profile-loading.test.mjs` (60 aprovados, 1 falhou). Com convite sintético, a resposta tardia do provedor iniciou uma consulta de perfil após o logout.
+- **Correção** — `src/contexts/AuthContext.tsx` invalida a continuação local do cadastro ao iniciar o logout. A mensagem informa que o provedor ainda pode ter criado a conta. A regressão usa provedor simulado e dados sintéticos.
+- **Aprovados** — teste direcionado (61/61), `npm test` (53/53 arquivos), `npm run lint`, `npm run build` e `git diff --check`.
+- **Não verificados** — navegador, eventos reais do Supabase Auth e CI remoto. Nenhum bloqueio nas verificações locais.
+- **Próxima ação** — simular no navegador uma resposta tardia de cadastro e um evento de autenticação do provedor após o logout, verificando se o formulário permanece visível.
