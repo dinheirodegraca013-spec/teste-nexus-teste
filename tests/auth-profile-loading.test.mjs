@@ -1410,3 +1410,38 @@ test('invitation signup releases the form when the provider stays pending', asyn
     delete globalThis.__authContext;
   }
 });
+
+test('password recovery waits until local logout finishes before calling the provider', async () => {
+  const previousWindow = globalThis.window;
+  globalThis.window = { location: { origin: 'https://nexus-test.invalid' } };
+  let resolveLogout;
+  let recoveryCalls = 0;
+  globalThis.__authProfileTest = {
+    signOut: () => new Promise(resolve => { resolveLogout = resolve; }),
+    resetPassword: async () => {
+      recoveryCalls++;
+      return { error: null };
+    },
+  };
+  callbacks.length = states.length = effects.length = 0;
+  AuthProvider({ children: null });
+  const { resetPassword, signOut } = globalThis.__authContext;
+  const logout = signOut();
+  try {
+    const result = await resetPassword('test@example.invalid');
+    assert.equal(recoveryCalls, 0);
+    assert.match(result.error?.message ?? '', /Aguarde o encerramento/);
+
+    resolveLogout({ error: null });
+    await logout;
+    assert.deepEqual(await resetPassword('test@example.invalid'), { error: null });
+    assert.equal(recoveryCalls, 1);
+  } finally {
+    resolveLogout({ error: null });
+    await logout;
+    if (previousWindow === undefined) delete globalThis.window;
+    else globalThis.window = previousWindow;
+    delete globalThis.__authProfileTest;
+    delete globalThis.__authContext;
+  }
+});

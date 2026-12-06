@@ -2568,3 +2568,12 @@ Há uma automação recorrente do ChatGPT configurada para retomar o diagnóstic
 - **Aprovados** — teste direcionado (64/64), `npm test` (53/53 arquivos), `npm run lint`, `npm run build` e `git diff --check`.
 - **Não verificados** — navegador, Supabase DEV e CI remoto. A operação no provedor pode continuar após o prazo local. Nenhum bloqueio nas verificações locais.
 - **Próxima ação** — simular no navegador um cadastro por convite com resposta tardia e verificar a mensagem, a reativação do formulário e o comportamento se o provedor emitir um evento de sessão após o prazo.
+
+## Ciclo autônomo — 2026-12-06 — recuperação de senha durante logout
+
+- **Tarefa única** — impedir que uma nova solicitação de recuperação de senha chegue ao provedor enquanto o logout está pendente. Branch `fix/persist-rbac-permissions`, HEAD inicial `7753afa`, árvore limpa. Skills `bug-hunter` e `qa-automation`. Os cinco documentos operacionais de raiz citados em OBRAMAXAUTO estavam ausentes.
+- **Falhou antes da correção** — `node tests/auth-profile-loading.test.mjs` (64 aprovados, 1 falhou). O provedor simulado recebeu uma chamada de recuperação durante o logout, quando o teste esperava zero.
+- **Correção** — `src/contexts/AuthContext.tsx` usa o contador de encerramentos pendentes para pedir nova tentativa antes de chamar o provedor. A regressão em `tests/auth-profile-loading.test.mjs` usa e-mail sintético e confirma que uma solicitação após o logout chega ao provedor simulado.
+- **Aprovados** — teste direcionado (65/65), `npm test` (53/53 arquivos), `npm run lint`, `npm run build` e `git diff --check`.
+- **Não verificados** — navegador, Supabase DEV e CI remoto. Nenhum bloqueio local.
+- **Próxima ação** — com provedor simulado no navegador, confirmar que o formulário exibe a mensagem durante um logout lento e permite solicitar a recuperação após a saída.

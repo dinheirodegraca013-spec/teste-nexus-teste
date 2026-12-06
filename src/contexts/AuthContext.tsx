@@ -794,6 +794,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const resetPassword = async (email: string) => {
+    if (pendingSignOutsRef.current > 0) {
+      return { error: new Error('Aguarde o encerramento da sessão e solicite a recuperação de senha novamente.') };
+    }
+
     try {
       const { error } = await withTimeout(
         supabase.auth.resetPasswordForEmail(email.trim(), {
