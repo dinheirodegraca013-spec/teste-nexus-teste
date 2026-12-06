@@ -2559,3 +2559,12 @@ Há uma automação recorrente do ChatGPT configurada para retomar o diagnóstic
 - **Aprovados** — teste direcionado (63/63), `npm test` (53/53 arquivos), `npm run lint`, `npm run build` e `git diff --check`.
 - **Não verificados** — navegador, Supabase DEV e CI remoto. O prazo limita a espera local e a solicitação ao provedor pode continuar. Nenhum bloqueio local.
 - **Próxima ação** — simular no navegador o atraso do login, conferir a reativação do formulário e verificar o comportamento se o provedor emitir um evento de sessão após o prazo.
+
+## Ciclo autônomo — 2026-12-06 — prazo de resposta no cadastro por convite
+
+- **Tarefa única** — limitar a espera local pelo provedor no cadastro por convite. Branch `fix/persist-rbac-permissions`, HEAD inicial `b1b810c`, árvore limpa. Skills `bug-hunter` e `qa-automation`. Os cinco documentos operacionais de raiz citados em OBRAMAXAUTO estavam ausentes.
+- **Falhou antes da correção** — `node tests/auth-profile-loading.test.mjs` (63 aprovados, 1 falhou). Com relógio e provedor simulados, o cadastro seguia sem resposta após oito segundos.
+- **Correção** — `src/contexts/AuthContext.tsx` reutiliza o prazo de oito segundos do login. O erro informa que a conta ainda pode ter sido criada. A regressão em `tests/auth-profile-loading.test.mjs` usa convite sintético.
+- **Aprovados** — teste direcionado (64/64), `npm test` (53/53 arquivos), `npm run lint`, `npm run build` e `git diff --check`.
+- **Não verificados** — navegador, Supabase DEV e CI remoto. A operação no provedor pode continuar após o prazo local. Nenhum bloqueio nas verificações locais.
+- **Próxima ação** — simular no navegador um cadastro por convite com resposta tardia e verificar a mensagem, a reativação do formulário e o comportamento se o provedor emitir um evento de sessão após o prazo.

@@ -1385,3 +1385,28 @@ test('password login releases loading when the provider stays pending', async t 
     delete globalThis.__authContext;
   }
 });
+
+test('invitation signup releases the form when the provider stays pending', async t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  globalThis.__authProfileTest = { signUp: () => new Promise(() => {}) };
+  callbacks.length = states.length = effects.length = 0;
+  AuthProvider({ children: null });
+  try {
+    let result;
+    void globalThis.__authContext.signUp({
+      name: 'Synthetic User',
+      email: 'test@example.invalid',
+      password: 'synthetic-password',
+      organizationId: '11111111-1111-4111-8111-111111111111',
+    }).then(value => { result = value; });
+
+    t.mock.timers.tick(8000);
+    await new Promise(setImmediate);
+
+    assert.equal(result?.error?.name, 'TimeoutError');
+    assert.match(result.error.message, /a conta ainda pode ter sido criada/i);
+  } finally {
+    delete globalThis.__authProfileTest;
+    delete globalThis.__authContext;
+  }
+});

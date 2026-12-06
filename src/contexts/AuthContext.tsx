@@ -670,21 +670,25 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const cancelled = () => ({ error: new Error('Cadastro cancelado localmente. A conta ainda pode ter sido criada.') });
     try {
       const sanitizedOrgId = organizationId || null;
-      const { data, error } = await supabase.auth.signUp({
-        email: email.trim(),
-        password,
-        options: {
-          data: {
-            name: name.trim(),
-            full_name: name.trim(),
-            role,
-            organization_id: sanitizedOrgId,
-            organization_name: organizationName || null,
-            leader_id: (leaderId && isValidUUID(leaderId)) ? leaderId : null,
-            coordinator_id: (coordinatorId && isValidUUID(coordinatorId)) ? coordinatorId : null,
+      const { data, error } = await withTimeout(
+        supabase.auth.signUp({
+          email: email.trim(),
+          password,
+          options: {
+            data: {
+              name: name.trim(),
+              full_name: name.trim(),
+              role,
+              organization_id: sanitizedOrgId,
+              organization_name: organizationName || null,
+              leader_id: (leaderId && isValidUUID(leaderId)) ? leaderId : null,
+              coordinator_id: (coordinatorId && isValidUUID(coordinatorId)) ? coordinatorId : null,
+            },
           },
-        },
-      });
+        }),
+        8000,
+        'Tempo limite ao solicitar o cadastro. A conta ainda pode ter sido criada.',
+      );
 
       if (wasCancelled()) return cancelled();
       if (error) {
