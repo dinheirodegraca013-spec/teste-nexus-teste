@@ -1445,3 +1445,28 @@ test('password recovery waits until local logout finishes before calling the pro
     delete globalThis.__authContext;
   }
 });
+
+test('password recovery discards provider success after logout', async () => {
+  const previousWindow = globalThis.window;
+  globalThis.window = { location: { origin: 'https://nexus-test.invalid' } };
+  let resolveRecovery;
+  globalThis.__authProfileTest = {
+    resetPassword: () => new Promise(resolve => { resolveRecovery = resolve; }),
+  };
+  callbacks.length = states.length = effects.length = 0;
+  AuthProvider({ children: null });
+  try {
+    const { resetPassword, signOut } = globalThis.__authContext;
+    const recovery = resetPassword('test@example.invalid');
+    await signOut();
+    resolveRecovery({ error: null });
+
+    const result = await recovery;
+    assert.match(result.error?.message ?? '', /O email ainda pode chegar/);
+  } finally {
+    if (previousWindow === undefined) delete globalThis.window;
+    else globalThis.window = previousWindow;
+    delete globalThis.__authProfileTest;
+    delete globalThis.__authContext;
+  }
+});

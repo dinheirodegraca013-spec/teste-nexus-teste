@@ -2577,3 +2577,12 @@ Há uma automação recorrente do ChatGPT configurada para retomar o diagnóstic
 - **Aprovados** — teste direcionado (65/65), `npm test` (53/53 arquivos), `npm run lint`, `npm run build` e `git diff --check`.
 - **Não verificados** — navegador, Supabase DEV e CI remoto. Nenhum bloqueio local.
 - **Próxima ação** — com provedor simulado no navegador, confirmar que o formulário exibe a mensagem durante um logout lento e permite solicitar a recuperação após a saída.
+
+## Ciclo autônomo — 2026-12-06 — resposta de recuperação de senha após logout
+
+- **Tarefa única** — descartar o resultado local de uma recuperação de senha quando o logout ocorre antes da resposta do provedor. Branch `fix/persist-rbac-permissions`, HEAD inicial `224329b`, árvore limpa. Skills `bug-hunter` e `qa-automation`. Os cinco documentos operacionais de raiz citados em OBRAMAXAUTO estavam ausentes.
+- **Falhou antes da correção** — `node tests/auth-profile-loading.test.mjs` (65 aprovados, 1 falhou). O provedor simulado respondeu após o logout e o contexto devolveu sucesso.
+- **Correção** — `src/contexts/AuthContext.tsx` usa a versão de logout existente para descartar a resposta tardia. A mensagem informa que o e-mail ainda pode chegar. A regressão em `tests/auth-profile-loading.test.mjs` usa e-mail sintético.
+- **Aprovados** — teste direcionado (66/66), `npm test` (53/53 arquivos), `npm run lint`, `npm run build` e `git diff --check`.
+- **Não verificados** — navegador, entrega de e-mail pelo Supabase e CI remoto. Nenhum bloqueio nas verificações locais.
+- **Próxima ação** — com provedor simulado no navegador, concluir o logout antes da resposta de recuperação e verificar que o formulário não exibe confirmação de envio.

@@ -798,6 +798,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       return { error: new Error('Aguarde o encerramento da sessão e solicite a recuperação de senha novamente.') };
     }
 
+    const logoutVersion = logoutVersionRef.current;
+    const wasCancelled = () => logoutVersionRef.current !== logoutVersion;
+    const cancelled = () => ({
+      error: new Error('A sessão foi encerrada durante a solicitação de recuperação de senha. O email ainda pode chegar.'),
+    });
     try {
       const { error } = await withTimeout(
         supabase.auth.resetPasswordForEmail(email.trim(), {
@@ -806,9 +811,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         8000,
         'Tempo limite ao solicitar a recuperação de senha. O email ainda pode chegar.',
       );
+      if (wasCancelled()) return cancelled();
       if (error) logAuthError('resetPassword', error);
       return { error: error || null };
     } catch (err: any) {
+      if (wasCancelled()) return cancelled();
       logAuthError('resetPassword:catch', err);
       return { error: err };
     }
