@@ -2595,3 +2595,11 @@ Há uma automação recorrente do ChatGPT configurada para retomar o diagnóstic
 - **Aprovados** — teste direcionado (4/4), `npm test` (53/53 arquivos), `npm run lint`, `npm run build` e `git diff --check`.
 - **Não verificados** — navegador, entrega de e-mail e CI remoto. Nenhum bloqueio local.
 - **Próxima ação** — confirmar no navegador, com provedor simulado, que a edição durante uma resposta lenta não altera o endereço exibido na confirmação.
+
+## Ciclo autônomo — 2026-12-07 — validação no navegador da recuperação de senha
+
+- **Tarefa única** — verificar em `/recuperar-senha` se o endereço enviado permanece na confirmação após editar o campo durante uma resposta pendente. Branch `fix/persist-rbac-permissions`, HEAD inicial `958116b`, árvore limpa. Skill `browser-testing`. Os cinco documentos operacionais de raiz citados em OBRAMAXAUTO estavam ausentes.
+- **Bloqueado** — o roteiro temporário com Chromium e provedor HTTP simulado não iniciou o servidor Vite. A tentativa de escutar em `127.0.0.1:43142` falhou com `EPERM` e a solicitação de execução fora da sandbox foi rejeitada com `approval request failed`. Nenhuma asserção de navegador foi executada. Nenhuma alteração no aplicativo.
+- **Aprovados** — `npm test` (53/53 arquivos), `npm run lint` e `npm run build`.
+- **Não verificados** — entrega de e-mail pelo Supabase e CI remoto.
+- **Próxima ação** — executar a validação em ambiente que permita Chromium e servidor loopback. Reter a resposta de `POST /auth/v1/recover`, editar o e-mail sintético e liberar HTTP 200. Conferir se a confirmação exibe o endereço do corpo da requisição.
