@@ -2586,3 +2586,12 @@ Há uma automação recorrente do ChatGPT configurada para retomar o diagnóstic
 - **Aprovados** — teste direcionado (66/66), `npm test` (53/53 arquivos), `npm run lint`, `npm run build` e `git diff --check`.
 - **Não verificados** — navegador, entrega de e-mail pelo Supabase e CI remoto. Nenhum bloqueio nas verificações locais.
 - **Próxima ação** — com provedor simulado no navegador, concluir o logout antes da resposta de recuperação e verificar que o formulário não exibe confirmação de envio.
+
+## Ciclo autônomo — 2026-12-07 — endereço exibido na recuperação de senha
+
+- **Tarefa única** — corrigir a confirmação da recuperação quando o endereço do formulário muda durante a solicitação. Branch `fix/persist-rbac-permissions`, HEAD inicial `a3deef5`, árvore limpa. Skills `bug-hunter` e `qa-automation`. Os cinco documentos operacionais de raiz citados em OBRAMAXAUTO estavam ausentes.
+- **Falhou antes da correção** — `node tests/password-reset-feedback.test.mjs` (3 aprovados, 1 falhou). Com resposta pendente e dois endereços sintéticos, a confirmação exibiu o endereço editado após o envio.
+- **Correção** — `src/pages/public/ForgotPasswordPage.tsx` guarda o endereço enviado quando o provedor aceita a solicitação. `tests/password-reset-feedback.test.mjs` simula a edição durante a espera e verifica o endereço renderizado.
+- **Aprovados** — teste direcionado (4/4), `npm test` (53/53 arquivos), `npm run lint`, `npm run build` e `git diff --check`.
+- **Não verificados** — navegador, entrega de e-mail e CI remoto. Nenhum bloqueio local.
+- **Próxima ação** — confirmar no navegador, com provedor simulado, que a edição durante uma resposta lenta não altera o endereço exibido na confirmação.

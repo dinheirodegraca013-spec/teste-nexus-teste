@@ -26,22 +26,22 @@ const artifact = await build({
   } }],
 });
 const { ForgotPasswordPage } = await import(`data:text/javascript;base64,${Buffer.from(artifact.outputFiles[0].text).toString('base64')}`);
-function findForm(node) {
-  if (node?.type === 'form') return node;
+function findElement(node, type) {
+  if (node?.type === type) return node;
   for (const child of node?.props?.children?.flat(Infinity) || []) {
-    const found = findForm(child);
+    const found = findElement(child, type);
     if (found) return found;
   }
 }
 async function submit(request) {
-  const state = globalThis.__reset = { index: 0, state: [' test@example.invalid ', false, false], success: [], errors: [], request };
-  const form = findForm(ForgotPasswordPage({ onNavigate() {} }));
+  const state = globalThis.__reset = { index: 0, state: [' test@example.invalid ', false, null], success: [], errors: [], request };
+  const form = findElement(ForgotPasswordPage({ onNavigate() {} }), 'form');
   await form.props.onSubmit({ preventDefault() {} });
   return state;
 }
 test('password reset does not confirm delivery when Auth returns an error', async () => {
   const state = await submit(async () => ({ error: new Error('synthetic provider failure') }));
-  assert.equal(state.state[2], false);
+  assert.equal(state.state[2], null);
   assert.equal(state.state[1], false);
   assert.equal(state.success.length, 0);
   assert.equal(state.errors.length, 1);
@@ -49,7 +49,7 @@ test('password reset does not confirm delivery when Auth returns an error', asyn
 test('password reset recovers loading state when the request rejects', async () => {
   const state = await submit(async () => { throw new Error('synthetic network failure'); });
   assert.equal(state.state[1], false);
-  assert.equal(state.state[2], false);
+  assert.equal(state.state[2], null);
   assert.equal(state.success.length, 0);
   assert.equal(state.errors.length, 1);
 });
@@ -59,7 +59,23 @@ test('password reset confirms an accepted request and trims the email', async ()
     return { error: null };
   });
   assert.equal(state.state[1], false);
-  assert.equal(state.state[2], true);
+  assert.equal(state.state[2], 'test@example.invalid');
   assert.equal(state.success.length, 1);
   assert.equal(state.errors.length, 0);
+});
+
+test('password reset confirmation shows the submitted address after the input changes', async () => {
+  let confirmRequest;
+  const pending = submit(() => new Promise(resolve => { confirmRequest = resolve; }));
+  const state = globalThis.__reset;
+  state.index = 0;
+  const form = findElement(ForgotPasswordPage({ onNavigate() {} }), 'form');
+  const input = form.props.children.find(child => child.type === 'input');
+  input.props.onChange({ target: { value: 'other@example.invalid' } });
+
+  confirmRequest({ error: null });
+  await pending;
+  state.index = 0;
+  const confirmedEmail = findElement(ForgotPasswordPage({ onNavigate() {} }), 'strong');
+  assert.deepEqual(confirmedEmail?.props.children, ['test@example.invalid']);
 });

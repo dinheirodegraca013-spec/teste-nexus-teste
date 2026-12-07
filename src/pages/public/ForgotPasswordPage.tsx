@@ -14,20 +14,21 @@ export const ForgotPasswordPage: React.FC<ForgotPasswordPageProps> = ({ onNaviga
   const { success, error: showError } = useToast();
   const [email, setEmail] = useState('');
   const [isLoading, setIsLoading] = useState(false);
-  const [isSent, setIsSent] = useState(false);
+  const [submittedEmail, setSubmittedEmail] = useState<string | null>(null);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!email || !email.includes('@')) return;
+    const requestedEmail = email.trim();
+    if (!requestedEmail.includes('@')) return;
 
     setIsLoading(true);
     try {
-      const { error } = await resetPassword(email.trim());
+      const { error } = await resetPassword(requestedEmail);
       if (error) {
         showError('Não foi possível solicitar a redefinição. Tente novamente.');
         return;
       }
-      setIsSent(true);
+      setSubmittedEmail(requestedEmail);
       success('Se o e-mail estiver cadastrado, você receberá as instruções de redefinição.');
     } catch {
       showError('Não foi possível solicitar a redefinição. Tente novamente.');
@@ -56,10 +57,10 @@ export const ForgotPasswordPage: React.FC<ForgotPasswordPageProps> = ({ onNaviga
           </p>
         </div>
 
-        {isSent ? (
+        {submittedEmail ? (
           <div className="space-y-4">
             <div className="p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900 text-xs leading-relaxed">
-              Se o e-mail <strong>{email.trim()}</strong> estiver cadastrado, você receberá um link para cadastrar uma nova senha. Verifique também a pasta de spam.
+              Se o e-mail <strong>{submittedEmail}</strong> estiver cadastrado, você receberá um link para cadastrar uma nova senha. Verifique também a pasta de spam.
             </div>
             <Button
               variant="outline"
