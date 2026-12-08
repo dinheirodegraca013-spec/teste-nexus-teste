@@ -2612,3 +2612,11 @@ Há uma automação recorrente do ChatGPT configurada para retomar o diagnóstic
 - **Aprovados** — teste direcionado (5/5), `npm test` (53/53 arquivos), `npm run lint`, `npm run build` e `git diff --check`.
 - **Não verificados** — navegador, Supabase DEV e CI remoto. Nenhum bloqueio nas verificações locais.
 - **Próxima ação** — no navegador com provedor simulado, manter a primeira resposta pendente, disparar dois eventos de envio e conferir que só uma requisição é emitida. Responder com erro e verificar a nova tentativa.
+
+## Ciclo autônomo — 2026-12-08 — validação no navegador de envios simultâneos
+
+- **Tarefa única** — verificar em `/recuperar-senha` o envio duplicado com resposta pendente e a nova tentativa após erro. Branch `fix/persist-rbac-permissions`, HEAD inicial `dfc45e0`, árvore limpa. Skill `browser-testing`. Os cinco documentos operacionais de raiz citados em OBRAMAXAUTO estavam ausentes.
+- **Bloqueado** — a sondagem do servidor TCP em `127.0.0.1` retornou `EPERM`. A revisão automática rejeitou a execução fora da sandbox com `approval request failed`. Chromium estava disponível, mas nenhuma asserção de navegador foi executada. Apenas este registro foi alterado.
+- **Aprovados** — `npm test` (53/53 arquivos), `npm run lint`, `npm run build` e `git diff --check`.
+- **Não verificados** — Supabase DEV, entrega de e-mail e CI remoto.
+- **Próxima ação** — em ambiente com loopback disponível, abrir a rota no Chromium com provedor simulado, manter a primeira resposta pendente, disparar dois envios e verificar uma única requisição. Responder com erro e verificar que um novo envio chega ao provedor.
