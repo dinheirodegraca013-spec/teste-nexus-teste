@@ -2603,3 +2603,12 @@ Há uma automação recorrente do ChatGPT configurada para retomar o diagnóstic
 - **Aprovados** — `npm test` (53/53 arquivos), `npm run lint` e `npm run build`.
 - **Não verificados** — entrega de e-mail pelo Supabase e CI remoto.
 - **Próxima ação** — executar a validação em ambiente que permita Chromium e servidor loopback. Reter a resposta de `POST /auth/v1/recover`, editar o e-mail sintético e liberar HTTP 200. Conferir se a confirmação exibe o endereço do corpo da requisição.
+
+## Ciclo autônomo — 2026-12-08 — envios simultâneos na recuperação de senha
+
+- **Tarefa única** — evitar solicitações de recuperação concorrentes na mesma instância do formulário. Branch `fix/persist-rbac-permissions`, HEAD inicial `974e5d9`, árvore limpa. Skills `bug-hunter` e `qa-automation`. Os cinco documentos operacionais de raiz citados em OBRAMAXAUTO estavam ausentes.
+- **Falhou antes da correção** — `node tests/password-reset-feedback.test.mjs` (4 aprovados, 1 falhou). Dois eventos de envio chamaram a recuperação simulada duas vezes enquanto a primeira resposta estava pendente.
+- **Correção** — `src/pages/public/ForgotPasswordPage.tsx` bloqueia novos envios enquanto aguarda a resposta e libera nova tentativa ao concluir. O teste usa e-mail sintético e confirma nova tentativa após falha.
+- **Aprovados** — teste direcionado (5/5), `npm test` (53/53 arquivos), `npm run lint`, `npm run build` e `git diff --check`.
+- **Não verificados** — navegador, Supabase DEV e CI remoto. Nenhum bloqueio nas verificações locais.
+- **Próxima ação** — no navegador com provedor simulado, manter a primeira resposta pendente, disparar dois eventos de envio e conferir que só uma requisição é emitida. Responder com erro e verificar a nova tentativa.

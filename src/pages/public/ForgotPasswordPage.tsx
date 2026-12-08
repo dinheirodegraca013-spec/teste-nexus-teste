@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { Mail, ArrowRight, ArrowLeft } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 import { useToast } from '../../contexts/ToastContext';
@@ -16,11 +16,15 @@ export const ForgotPasswordPage: React.FC<ForgotPasswordPageProps> = ({ onNaviga
   const [isLoading, setIsLoading] = useState(false);
   const [submittedEmail, setSubmittedEmail] = useState<string | null>(null);
 
+  const requestInFlight = useRef(false);
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (requestInFlight.current) return;
     const requestedEmail = email.trim();
     if (!requestedEmail.includes('@')) return;
 
+    requestInFlight.current = true;
     setIsLoading(true);
     try {
       const { error } = await resetPassword(requestedEmail);
@@ -33,6 +37,7 @@ export const ForgotPasswordPage: React.FC<ForgotPasswordPageProps> = ({ onNaviga
     } catch {
       showError('Não foi possível solicitar a redefinição. Tente novamente.');
     } finally {
+      requestInFlight.current = false;
       setIsLoading(false);
     }
   };

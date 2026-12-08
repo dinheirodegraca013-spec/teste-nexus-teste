@@ -14,6 +14,10 @@ const artifact = await build({
           const index = globalThis.__reset.index++;
           return [globalThis.__reset.state[index], value => { globalThis.__reset.state[index] = value; }];
         };
+        export const useRef = value => {
+          const index = globalThis.__reset.index++;
+          return globalThis.__reset.state[index] ??= { current: value };
+        };
         export default { createElement: (type, props, ...children) => ({ type, props: { ...props, children } }) };
       ` };
       if (path.includes('AuthContext')) return { contents: 'export const useAuth = () => ({ resetPassword: globalThis.__reset.request });' };
@@ -78,4 +82,28 @@ test('password reset confirmation shows the submitted address after the input ch
   state.index = 0;
   const confirmedEmail = findElement(ForgotPasswordPage({ onNavigate() {} }), 'strong');
   assert.deepEqual(confirmedEmail?.props.children, ['test@example.invalid']);
+});
+
+test('password reset ignores another submission while pending and allows retry after failure', async () => {
+  let finishRequest;
+  let calls = 0;
+  const pending = submit(() => {
+    calls++;
+    if (calls === 1) return new Promise(resolve => { finishRequest = resolve; });
+    return Promise.resolve({ error: null });
+  });
+  const state = globalThis.__reset;
+  state.index = 0;
+  const form = findElement(ForgotPasswordPage({ onNavigate() {} }), 'form');
+  await form.props.onSubmit({ preventDefault() {} });
+  const callsWhilePending = calls;
+
+  finishRequest({ error: new Error('synthetic provider failure') });
+  await pending;
+  assert.equal(callsWhilePending, 1);
+  assert.equal(state.state[1], false);
+
+  await form.props.onSubmit({ preventDefault() {} });
+  assert.equal(calls, 2);
+  assert.equal(state.success.length, 1);
 });
